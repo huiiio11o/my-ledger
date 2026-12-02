@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>隨手記帳本 | Expense & Advance Ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #0f172a;
+      --accent-hover: #1e293b;
+      --success: #059669;
+      --warning: #b45309;
+      --danger: #dc2626;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 20px 64px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 24px;
+    }
+
+    .header-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .summary-cell { padding: 18px 22px; }
+    .summary-cell + .summary-cell { border-left: 1px solid var(--border); }
+    .summary-label { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; display:flex; align-items:center; justify-content:space-between; }
+    .summary-value { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+    .summary-meta { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    .entry-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+
+    .entry-form {
+      display: grid;
+      grid-template-columns: 145px 115px 1fr 125px 96px 135px auto;
+      gap: 10px;
+      align-items: end;
+      margin-top: 12px;
+    }
+
+    .entry-form.no-category {
+      grid-template-columns: 145px 1fr 125px 96px 135px auto;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+
+    input[type="date"],
+    input[type="text"],
+    input[type="number"],
+    select {
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .btn {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--surface-muted); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost { border: none; background: transparent; color: var(--text-muted); height: auto; padding: 5px 8px; }
+    .btn-ghost:hover { color: var(--text); background: var(--surface-muted); }
+    .btn-danger-text { border: none; background: transparent; color: var(--danger); height: auto; padding: 5px 8px; }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 8px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .text-right { text-align: right; }
+    .status-settled { color: var(--success); font-weight: 500; }
+    .status-unsettled { color: var(--warning); font-weight: 500; }
+    .status-expense { color: var(--text-muted); }
+
+    .empty { padding: 52px 20px; text-align: center; color: var(--text-muted); font-size: 14px; }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--accent);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      .summary-cell + .summary-cell { border-left: none; border-top: 1px solid var(--border); }
+      .entry-form, .entry-form.no-category { grid-template-columns: 1fr; }
+      .hide-mobile { display: none; }
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      header .header-actions, .entry-card, .toolbar, .col-actions { display: none !important; }
+      .panel, .summary-grid { border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1 class="brand">隨手記帳本</h1>
+      <div class="header-actions">
+        <button type="button" class="btn" id="hideBtn">隱藏金額</button>
+        <button type="button" class="btn" id="exportPngBtn">匯出 PNG 圖檔</button>
+        <button type="button" class="btn" id="printPdfBtn">列印 / 存成 PDF</button>
+        <button type="button" class="btn" id="copyBtn">複製公司請款明細</button>
+        <button type="button" class="btn btn-primary" id="settleAllBtn">一鍵結算公司代墊</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="summary-grid">
+      <div class="summary-cell">
+        <div class="summary-label">收入總額（約當台幣）</div>
+        <div class="summary-value mono" style="color: var(--success);" id="incomeTotal">NT$ 0</div>
+        <div class="summary-meta" id="incomeCount">0 筆收入（含薪水、利息）</div>
+      </div>
+      <div class="summary-cell">
+        <div class="summary-label">一般消費累計（含朋友代墊）</div>
+        <div class="summary-value mono" id="expenseTotal">NT$ 0</div>
+        <div class="summary-meta" id="expenseCount">0 筆消費</div>
+      </div>
+      <div class="summary-cell">
+        <div class="summary-label">公司待請款代墊（約當台幣）</div>
+        <div class="summary-value mono" style="color: var(--warning);" id="unsettledTotal">NT$ 0</div>
+        <div class="summary-meta" id="unsettledCount">0 筆待請款 · 朋友代墊待收 NT$ 0</div>
+      </div>
+    </section>
+
+    <section class="entry-card">
+      <div class="tabs">
+        <button type="button" class="tab active" data-entry-type="expense">一般消費</button>
+        <button type="button" class="tab" data-entry-type="income">收入（薪水 / 利息）</button>
+        <button type="button" class="tab" data-entry-type="advance">公司代墊</button>
+      </div>
+
+      <form class="entry-form" id="entryForm">
+        <div class="field">
+          <label for="dateInput">日期</label>
+          <input type="date" id="dateInput" required />
+        </div>
+        <div class="field" id="categoryField">
+          <label for="categoryInput">分類</label>
+          <select id="categoryInput"></select>
+        </div>
+        <div class="field">
+          <label for="summaryInput" id="summaryLabel">摘要 / 商家</label>
+          <input type="text" id="summaryInput" placeholder="例如：星巴克、日常開銷" required />
+        </div>
+        <div class="field">
+          <label for="paymentInput" id="paymentLabel">付款方式</label>
+          <select id="paymentInput">
+            <option value="現金">現金</option>
+            <option value="轉帳">銀行轉帳</option>
+            <option value="Apple Pay">Apple Pay</option>
+            <option value="電子支付">電子支付</option>
+            <option value="信用卡">信用卡</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="currencyInput">幣別</label>
+          <select id="currencyInput">
+            <option value="TWD">TWD 台幣</option>
+            <option value="USD">USD 美金</option>
+            <option value="JPY">JPY 日圓</option>
+            <option value="EUR">EUR 歐元</option>
+            <option value="HKD">HKD 港幣</option>
+            <option value="CNY">CNY 人民幣</option>
+            <option value="KRW">KRW 韓元</option>
+            <option value="SGD">SGD 新幣</option>
+            <option value="GBP">GBP 英鎊</option>
+            <option value="AUD">AUD 澳幣</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="amountInput">金額</label>
+          <input type="number" id="amountInput" min="0.01" step="any" placeholder="0" class="mono" required />
+        </div>
+        <button type="submit" class="btn btn-primary">新增紀錄</button>
+      </form>
+
+      <div id="friendAdvanceRow" style="display:block;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+        <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;cursor:pointer;">
+          <input type="checkbox" id="friendAdvanceCheck" style="width:15px;height:15px;" />
+          <span>這筆有先幫朋友代墊（出遊 / 聚餐需向朋友收錢）</span>
+        </label>
+      </div>
+
+      <div id="counterpartyRow" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+        <div class="field" style="max-width:340px;">
+          <label for="counterpartyInput" id="counterpartyLabel">請款對象（部門 / 專案，選填）</label>
+          <input type="text" id="counterpartyInput" placeholder="例如：研發部、A客戶專案" />
+        </div>
+        <label id="invoiceCheckWrap" style="display:none;align-items:center;gap:8px;font-size:13px;font-weight:500;cursor:pointer;margin-top:10px;">
+          <input type="checkbox" id="invoiceCheck" style="width:15px;height:15px;" />
+          <span>已給發票（報帳憑證已交付）</span>
+        </label>
+      </div>
+
+      <div id="bankSelectRow" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+        <div class="field" style="max-width:340px;">
+          <label for="bankSelect">選擇轉帳銀行</label>
+          <select id="bankSelect">
+            <option value="013 國泰世華">013 國泰世華</option>
+            <option value="812 台新銀行">812 台新銀行</option>
+            <option value="822 中國信託">822 中國信託</option>
+            <option value="808 玉山銀行">808 玉山銀行</option>
+            <option value="012 台北富邦">012 台北富邦</option>
+            <option value="700 中華郵政">700 中華郵政</option>
+            <option value="004 臺灣銀行">004 臺灣銀行</option>
+            <option value="007 第一銀行">007 第一銀行</option>
+            <option value="008 華南銀行">008 華南銀行</option>
+            <option value="017 兆豐銀行">017 兆豐銀行</option>
+            <option value="807 永豐銀行">807 永豐銀行</option>
+            <option value="810 星展銀行">810 星展銀行</option>
+            <option value="823 將來銀行">823 將來銀行</option>
+            <option value="824 LINE Bank">824 LINE Bank</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <div class="tabs">
+          <button type="button" class="tab active" data-filter="all">全部紀錄</button>
+          <button type="button" class="tab" data-filter="income">收入</button>
+          <button type="button" class="tab" data-filter="expense">一般消費</button>
+          <button type="button" class="tab" data-filter="friend">朋友代墊</button>
+          <button type="button" class="tab" data-filter="unsettled">公司待請款</button>
+          <button type="button" class="tab" data-filter="settled">公司已結清</button>
+        </div>
+        <div class="toolbar-right">
+          <input type="text" id="searchInput" placeholder="搜尋摘要、對象或幣別..." />
+          <button type="button" class="btn" id="exportCsvBtn">匯出 CSV</button>
+        </div>
+      </div>
+
+      <div id="tableWrapper"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'advance_ledger_entries_v1';
+      const PRIVACY_KEY = 'advance_ledger_hide_balances_v1';
+      const EXPENSE_CATEGORIES = ['餐飲美食', '交通通勤', '生活採買', '購物消費', '娛樂訂閱', '旅遊住宿', '其他支出'];
+      const INCOME_CATEGORIES = ['薪水', '銀行利息', '投資股息', '獎金分紅', '兼職外快', '其他收入'];
+      const RATES = { TWD: 1, USD: 32.5, JPY: 0.215, EUR: 35.2, HKD: 4.18, CNY: 4.48, KRW: 0.0235, SGD: 24.2, GBP: 41.2, AUD: 21.1 };
+      const SYMBOLS = { TWD: 'NT$', USD: 'US$', JPY: '¥', EUR: '€', HKD: 'HK$', CNY: 'RMB', KRW: '₩', SGD: 'S$', GBP: '£', AUD: 'A$' };
+
+      const state = {
+        entries: loadEntries(),
+        entryType: 'expense',
+        filter: 'all',
+        search: '',
+        hideBalances: localStorage.getItem(PRIVACY_KEY) === 'true'
+      };
+
+      const dateInput = document.getElementById('dateInput');
+      const categoryField = document.getElementById('categoryField');
+      const categoryInput = document.getElementById('categoryInput');
+      const summaryLabel = document.getElementById('summaryLabel');
+      const summaryInput = document.getElementById('summaryInput');
+      const paymentLabel = document.getElementById('paymentLabel');
+      const paymentInput = document.getElementById('paymentInput');
+      const currencyInput = document.getElementById('currencyInput');
+      const friendAdvanceRow = document.getElementById('friendAdvanceRow');
+      const friendAdvanceCheck = document.getElementById('friendAdvanceCheck');
+      const counterpartyRow = document.getElementById('counterpartyRow');
+      const counterpartyLabel = document.getElementById('counterpartyLabel');
+      const counterpartyInput = document.getElementById('counterpartyInput');
+      const invoiceCheckWrap = document.getElementById('invoiceCheckWrap');
+      const invoiceCheck = document.getElementById('invoiceCheck');
+      const bankSelectRow = document.getElementById('bankSelectRow');
+      const bankSelect = document.getElementById('bankSelect');
+      const amountInput = document.getElementById('amountInput');
+      const hideBtn = document.getElementById('hideBtn');
+
+      function updateFormSections() {
+        const isAdvance = state.entryType === 'advance';
+        categoryField.style.display = isAdvance ? 'none' : 'flex';
+        entryForm.classList.toggle('no-category', isAdvance);
+
+        if (!isAdvance) {
+          const list = state.entryType === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+          categoryInput.innerHTML = list.map(c => '<option value="' + c + '">' + c + '</option>').join('');
+          categoryInput.value = list[0];
+        }
+
+        friendAdvanceRow.style.display = state.entryType === 'expense' ? 'block' : 'none';
+        const showCounterparty = isAdvance || (state.entryType === 'expense' && friendAdvanceCheck.checked);
+        counterpartyRow.style.display = showCounterparty ? 'block' : 'none';
+        invoiceCheckWrap.style.display = isAdvance ? 'inline-flex' : 'none';
+        if (!isAdvance) {
+          invoiceCheck.checked = false;
+        }
+
+        if (state.entryType === 'income') {
+          summaryLabel.textContent = '收入來源 / 摘要';
+          summaryInput.placeholder = '例如：3月薪資、國泰活存利息';
+          paymentLabel.textContent = '入帳方式 / 帳戶';
+        } else if (isAdvance) {
+          summaryLabel.textContent = '公司代墊內容 / 摘要';
+          summaryInput.placeholder = '例如：高鐵車票報帳、專案採購';
+          paymentLabel.textContent = '付款方式';
+          counterpartyLabel.textContent = '請款對象（部門 / 專案，選填）';
+          counterpartyInput.placeholder = '例如：研發部、A客戶專案';
+        } else {
+          summaryLabel.textContent = '摘要 / 商家';
+          summaryInput.placeholder = friendAdvanceCheck.checked ? '例如：墾丁住宿代墊、聚餐先墊' : '例如：星巴克、日常開銷';
+          paymentLabel.textContent = '付款方式';
+          counterpartyLabel.textContent = '收款對象（跟哪位朋友收錢，選填）';
+          counterpartyInput.placeholder = '例如：小明、旅行團員';
+        }
+      }
+
+      friendAdvanceCheck.addEventListener('change', updateFormSections);
+      paymentInput.addEventListener('change', function () {
+        bankSelectRow.style.display = this.value === '轉帳' ? 'block' : 'none';
+      });
+      hideBtn.addEventListener('click', function () {
+        state.hideBalances = !state.hideBalances;
+        localStorage.setItem(PRIVACY_KEY, state.hideBalances ? 'true' : 'false');
+        render();
+      });
+
+      const entryForm = document.getElementById('entryForm');
+      const searchInput = document.getElementById('searchInput');
+      const tableWrapper = document.getElementById('tableWrapper');
+      const copyBtn = document.getElementById('copyBtn');
+      const settleAllBtn = document.getElementById('settleAllBtn');
+      const exportCsvBtn = document.getElementById('exportCsvBtn');
+      const exportPngBtn = document.getElementById('exportPngBtn');
+      const printPdfBtn = document.getElementById('printPdfBtn');
+      const toastEl = document.getElementById('toast');
+
+      dateInput.value = getToday();
+      updateFormSections();
+      handleShortcutUrlParams();
+      fetchLiveRates();
+
+      function fetchLiveRates() {
+        fetch('https://open.er-api.com/v6/latest/TWD')
+          .then(res => res.ok ? res.json() : null)
+          .then(data => {
+            if (!data || !data.rates) return;
+            Object.keys(RATES).forEach(code => {
+              if (code === 'TWD') { RATES.TWD = 1; return; }
+              const v = data.rates[code];
+              if (typeof v === 'number' && v > 0) {
+                const raw = 1 / v;
+                RATES[code] = raw < 1 ? Math.round(raw * 10000) / 10000 : Math.round(raw * 1000) / 1000;
+              }
+            });
+            render();
+          })
+          .catch(() => {});
+      }
+
+      function getToday() {
+        const d = new Date();
+        return d.getFullYear() + '-' +
+          String(d.getMonth() + 1).padStart(2, '0') + '-' +
+          String(d.getDate()).padStart(2, '0');
+      }
+
+      function loadEntries() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveEntries() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.entries));
+      }
+
+      function handleShortcutUrlParams() {
+        const params = new URLSearchParams(window.location.search);
+        const rawAmount = params.get('amount') || params.get('price') || params.get('money') || '';
+        const cleaned = rawAmount.replace(/[^0-9.]/g, '');
+        const amt = parseFloat(cleaned);
+        if (!Number.isFinite(amt) || amt <= 0) return;
+
+        const summary = (params.get('summary') || params.get('merchant') || params.get('title') || '刷卡消費').trim();
+        const typeParam = (params.get('type') || '').toLowerCase();
+        const entryType = (typeParam === 'advance' || typeParam === '代墊' || typeParam === '公司代墊')
+          ? 'advance'
+          : (typeParam === 'income' || typeParam === '收入')
+            ? 'income'
+            : 'expense';
+        const defaultCat = entryType === 'advance' ? '公司代墊' : (entryType === 'income' ? '薪水' : '購物消費');
+        const category = (params.get('category') || defaultCat).trim();
+        const card = (params.get('card') || params.get('payment') || (entryType === 'income' ? '轉帳' : 'Apple Pay')).trim();
+        const cur = (params.get('currency') || 'TWD').trim().toUpperCase();
+        const rawDate = (params.get('date') || '').trim();
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : getToday();
+        const rawInv = (params.get('invoice') || params.get('hasInvoice') || '').trim().toLowerCase();
+        const hasInvoice = entryType === 'advance'
+          ? ['1', 'true', 'yes', '是', '有', '已給', '已給發票'].includes(rawInv)
+          : undefined;
+
+        state.entries.unshift({
+          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          date: date,
+          entryType: entryType,
+          category: category,
+          summary: summary,
+          paymentMethod: card,
+          hasInvoice: hasInvoice,
+          currency: cur,
+          amount: Math.round(amt * 100) / 100,
+          receivedAmount: 0,
+          settled: false,
+          settledAt: null,
+          source: 'shortcut',
+          createdAt: Date.now()
+        });
+        saveEntries();
+
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+        setTimeout(() => showToast('捷徑已自動記帳：' + summary + ' ' + formatMoney(amt, cur)), 150);
+      }
+
+      function formatMoney(num, cur) {
+        const code = (cur || 'TWD').toUpperCase();
+        const sym = SYMBOLS[code] || code;
+        const noDec = code === 'JPY' || code === 'KRW';
+        return sym + ' ' + Number(num).toLocaleString('zh-TW', {
+          minimumFractionDigits: Number.isInteger(num) || noDec ? 0 : 2,
+          maximumFractionDigits: noDec ? 0 : 2
+        });
+      }
+
+      function toTwd(entry) {
+        const code = (entry.currency || 'TWD').toUpperCase();
+        const rate = entry.exchangeRate || RATES[code] || 1;
+        return Math.round(entry.amount * rate * 100) / 100;
+      }
+
+      function isReceivable(entry) {
+        const t = entry.entryType || 'advance';
+        return t === 'advance' || (t === 'expense' && Boolean(entry.isFriendAdvance));
+      }
+
+      function getRemaining(entry) {
+        if (!isReceivable(entry) || entry.settled) return 0;
+        const rec = Number(entry.receivedAmount || 0);
+        return Math.max(0, Math.round((entry.amount - rec) * 100) / 100);
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+      }
+
+      function getFiltered() {
+        const q = state.search.trim().toLowerCase();
+        return state.entries
+          .filter(e => {
+            const type = e.entryType || 'advance';
+            if (state.filter === 'income') return type === 'income';
+            if (state.filter === 'expense') return type === 'expense';
+            if (state.filter === 'friend') return type === 'expense' && Boolean(e.isFriendAdvance);
+            if (state.filter === 'unsettled') return type === 'advance' && !e.settled;
+            if (state.filter === 'settled') return type === 'advance' && e.settled;
+            return true;
+          })
+          .filter(e => {
+            if (!q) return true;
+            const invoiceLabel = (e.entryType || 'advance') === 'advance' ? (e.hasInvoice ? '已給發票' : '未給發票') : '';
+            return (e.summary || '').toLowerCase().includes(q) ||
+              (e.category || '').toLowerCase().includes(q) ||
+              (e.counterparty || '').toLowerCase().includes(q) ||
+              (e.paymentMethod || '').toLowerCase().includes(q) ||
+              (e.currency || 'TWD').toLowerCase().includes(q) ||
+              invoiceLabel.includes(q) ||
+              e.date.includes(q) ||
+              String(e.amount).includes(q);
+          })
+          .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+      }
+
+      function render() {
+        hideBtn.textContent = state.hideBalances ? '顯示金額' : '隱藏金額';
+        const incomes = state.entries.filter(e => e.entryType === 'income');
+        const expenses = state.entries.filter(e => (e.entryType || 'advance') === 'expense');
+        const unsettledCompany = state.entries.filter(e => (e.entryType || 'advance') === 'advance' && !e.settled);
+        const unsettledFriend = state.entries.filter(e => e.entryType === 'expense' && e.isFriendAdvance && !e.settled);
+
+        const incomeTwd = incomes.reduce((s, e) => s + toTwd(e), 0);
+        const expenseTwd = expenses.reduce((s, e) => s + toTwd(e), 0);
+        const companyTwd = unsettledCompany.reduce((s, e) => s + (getRemaining(e) * (e.exchangeRate || RATES[e.currency || 'TWD'] || 1)), 0);
+        const friendTwd = unsettledFriend.reduce((s, e) => s + (getRemaining(e) * (e.exchangeRate || RATES[e.currency || 'TWD'] || 1)), 0);
+
+        document.getElementById('incomeTotal').textContent = state.hideBalances ? '••••••' : '+' + formatMoney(incomeTwd, 'TWD');
+        document.getElementById('incomeCount').textContent = incomes.length + ' 筆收入（含薪水、利息）';
+        document.getElementById('expenseTotal').textContent = state.hideBalances ? '••••••' : formatMoney(expenseTwd, 'TWD');
+        document.getElementById('expenseCount').textContent = expenses.length + ' 筆消費（含朋友代墊 ' + unsettledFriend.length + ' 筆待收）';
+        document.getElementById('unsettledTotal').textContent = state.hideBalances ? '••••••' : formatMoney(companyTwd, 'TWD');
+        document.getElementById('unsettledCount').textContent = unsettledCompany.length + ' 筆公司待請款 · 朋友代墊待收 ' + (state.hideBalances ? '••••••' : formatMoney(friendTwd, 'TWD'));
+
+        settleAllBtn.disabled = unsettledCompany.length === 0;
+        settleAllBtn.style.opacity = unsettledCompany.length === 0 ? '0.45' : '1';
+
+        const filtered = getFiltered();
+        if (filtered.length === 0) {
+          tableWrapper.innerHTML = '<div class="empty">目前沒有符合條件的記帳紀錄</div>';
+          return;
+        }
+
+        const rowsHtml = filtered.map(e => {
+          const type = e.entryType || 'advance';
+          const cur = e.currency || 'TWD';
+          const receivable = isReceivable(e);
+          const isIncome = type === 'income';
+          const rem = getRemaining(e);
+          const catLabel = type === 'advance' ? '公司代墊' : (e.category || (isIncome ? '收入' : '一般消費'));
+          let statusHtml = '<span class="status-expense">一般支出</span>';
+          if (isIncome) {
+            statusHtml = '<span class="status-settled">已入帳</span>';
+          } else if (receivable) {
+            statusHtml = e.settled
+              ? '<span class="status-settled">已收回 · ' + escapeHtml(e.settledAt || '') + '</span>'
+              : '<span class="status-unsettled">' + (e.receivedAmount > 0 ? '尚欠 ' + formatMoney(rem, cur) : (type === 'advance' ? '待請款' : '待向朋友收')) + '</span>';
+          }
+          const toggleBtn = receivable
+            ? '<button type="button" class="btn btn-ghost" data-action="toggle" data-id="' + e.id + '">' + (e.settled ? '恢復' : '收款') + '</button>'
+            : '';
+          const cpInfo = receivable && e.counterparty ? ' · ' + escapeHtml(e.counterparty) : '';
+          const invoiceBtn = type === 'advance'
+            ? ' <button type="button" class="btn btn-ghost" data-action="toggle-invoice" data-id="' + e.id + '" style="padding:1px 7px;font-size:11px;border-radius:4px;margin-left:4px;border:1px solid ' + (e.hasInvoice ? '#a7f3d0;background:#ecfdf5;color:#059669' : '#fde68a;background:#fffbeb;color:#b45309') + ';">' + (e.hasInvoice ? '已給發票' : '未給發票') + '</button>'
+            : '';
+          const amtText = state.hideBalances ? '••••' : (isIncome ? '+' : '') + formatMoney(e.amount, cur);
+          const amtStyle = isIncome ? 'style="color: var(--success); font-weight: 600;"' : '';
+
+          return `
+            <tr>
+              <td class="mono">${escapeHtml(e.date)}</td>
+              <td>${escapeHtml(catLabel)} - ${escapeHtml(e.summary)} ${e.paymentMethod ? '<span style="color:#94a3b8;font-size:12px;">(' + escapeHtml(e.paymentMethod) + ')</span>' : ''}<span style="color:#b45309;font-size:12px;">${cpInfo}</span>${invoiceBtn}</td>
+              <td class="text-right mono" ${amtStyle}>${amtText}</td>
+              <td class="hide-mobile">${statusHtml}</td>
+              <td class="text-right col-actions">
+                ${toggleBtn}
+                <button type="button" class="btn btn-danger-text" data-action="delete" data-id="${e.id}">刪除</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        tableWrapper.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>摘要</th>
+                <th class="text-right">金額</th>
+                <th class="hide-mobile">狀態</th>
+                <th class="text-right col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+      }
+
+      document.querySelectorAll('[data-entry-type]').forEach(btn => {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('[data-entry-type]').forEach(b => b.classList.remove('active'));
+          this.classList.add('active');
+          state.entryType = this.dataset.entryType;
+          updateFormSections();
+        });
+      });
+
+      document.querySelectorAll('[data-filter]').forEach(btn => {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+          this.classList.add('active');
+          state.filter = this.dataset.filter;
+          render();
+        });
+      });
+
+      entryForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const date = dateInput.value || getToday();
+        const summary = summaryInput.value.trim();
+        const amount = parseFloat(amountInput.value);
+        if (!summary || !Number.isFinite(amount) || amount <= 0) return;
+
+        const paymentVal = paymentInput.value === '轉帳'
+          ? '轉帳 · ' + bankSelect.value
+          : paymentInput.value;
+        const isFriend = state.entryType === 'expense' && friendAdvanceCheck.checked;
+        const cpVal = (state.entryType === 'advance' || isFriend) ? counterpartyInput.value.trim() : '';
+
+        state.entries.unshift({
+          id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          date: date,
+          entryType: state.entryType,
+          category: state.entryType === 'advance' ? '公司代墊' : categoryInput.value,
+          summary: summary,
+          paymentMethod: paymentVal,
+          isFriendAdvance: state.entryType === 'expense' ? isFriend : undefined,
+          counterparty: cpVal || undefined,
+          hasInvoice: state.entryType === 'advance' ? invoiceCheck.checked : undefined,
+          currency: currencyInput.value || 'TWD',
+          amount: Math.round(amount * 100) / 100,
+          receivedAmount: 0,
+          settled: false,
+          settledAt: null,
+          source: 'manual',
+          createdAt: Date.now()
+        });
+        saveEntries();
+        summaryInput.value = '';
+        amountInput.value = '';
+        counterpartyInput.value = '';
+        friendAdvanceCheck.checked = false;
+        invoiceCheck.checked = false;
+        updateFormSections();
+        summaryInput.focus();
+        render();
+        showToast('已新增記帳紀錄');
+      });
+
+      searchInput.addEventListener('input', function () {
+        state.search = this.value;
+        render();
+      });
+
+      tableWrapper.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        if (btn.dataset.action === 'toggle') {
+          const item = state.entries.find(x => x.id === id);
+          if (!item) return;
+          item.settled = !item.settled;
+          item.receivedAmount = item.settled ? item.amount : 0;
+          item.settledAt = item.settled ? getToday() : null;
+          saveEntries();
+          render();
+        } else if (btn.dataset.action === 'toggle-invoice') {
+          const item = state.entries.find(x => x.id === id);
+          if (!item) return;
+          item.hasInvoice = !item.hasInvoice;
+          saveEntries();
+          render();
+        } else if (btn.dataset.action === 'delete') {
+          state.entries = state.entries.filter(x => x.id !== id);
+          saveEntries();
+          render();
+        }
+      });
+
+      settleAllBtn.addEventListener('click', function () {
+        const today = getToday();
+        let count = 0;
+        state.entries.forEach(e => {
+          if ((e.entryType || 'advance') === 'advance' && !e.settled) {
+            e.settled = true;
+            e.receivedAmount = e.amount;
+            e.settledAt = today;
+            count++;
+          }
+        });
+        if (count === 0) return;
+        saveEntries();
+        render();
+        showToast('已全額收回 ' + count + ' 筆公司代墊款項');
+      });
+
+      copyBtn.addEventListener('click', function () {
+        const unsettled = state.entries
+          .filter(e => (e.entryType || 'advance') === 'advance' && !e.settled)
+          .sort((a, b) => a.date.localeCompare(b.date));
+        if (unsettled.length === 0) {
+          showToast('目前沒有待請款的公司代墊項目');
+          return;
+        }
+        const total = unsettled.reduce((s, e) => s + (getRemaining(e) * (e.exchangeRate || RATES[e.currency || 'TWD'] || 1)), 0);
+        const text = [
+          '公司代墊報帳明細',
+          '------------------------',
+          ...unsettled.map(e => {
+            const target = e.counterparty ? ' [' + e.counterparty + ']' : '';
+            const inv = e.hasInvoice ? ' [已給發票]' : ' [未給發票]';
+            return e.date + '  ' + e.summary + target + inv + '  ' + formatMoney(getRemaining(e), e.currency || 'TWD');
+          }),
+          '------------------------',
+          '共 ' + unsettled.length + ' 筆｜待請款約當台幣：' + formatMoney(total, 'TWD')
+        ].join('\n');
+        navigator.clipboard.writeText(text).then(() => showToast('已複製公司請款明細'));
+      });
+
+      exportPngBtn.addEventListener('click', function () {
+        const rows = getFiltered().filter(r => (r.entryType || 'advance') === 'advance');
+        if (rows.length === 0) {
+          showToast('目前沒有公司代墊紀錄可匯出');
+          return;
+        }
+        const w = 1000, pad = 44, rowH = 40;
+        const h = 140 + rows.length * rowH + 60;
+        const canvas = document.createElement('canvas');
+        canvas.width = w * 2;
+        canvas.height = h * 2;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(2, 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 24px "Noto Sans TC", sans-serif';
+        ctx.fillText('公司代墊請款明細報表', pad, 48);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px "Noto Sans TC", sans-serif';
+        ctx.fillText('匯出日期：' + getToday() + ' · 共 ' + rows.length + ' 筆公司代墊', pad, 76);
+
+        let y = 104;
+        const innerW = w - pad * 2;
+        const dateW = 150;
+        const amtW = 180;
+        const sumW = innerW - dateW - amtW;
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(pad, y, innerW, 34);
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 12px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('日期', pad + dateW / 2, y + 21);
+        ctx.fillText('摘要（分類 - 摘要）', pad + dateW + sumW / 2, y + 21);
+        ctx.fillText('金額', pad + dateW + sumW + amtW / 2, y + 21);
+        ctx.textAlign = 'left';
+        y += 34;
+
+        let totalAdvance = 0;
+        rows.forEach((r, idx) => {
+          const twd = toTwd(r);
+          totalAdvance += twd;
+
+          if (idx % 2 === 1) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(pad, y, innerW, rowH);
+          }
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '12px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(r.date, pad + dateW / 2, y + 24);
+          ctx.textAlign = 'left';
+          ctx.font = '12px "Noto Sans TC", sans-serif';
+          const extraParts = [r.counterparty, r.hasInvoice ? '已給發票' : '未給發票'].filter(Boolean);
+          const desc = '公司代墊 - ' + (r.summary || '') + (extraParts.length ? '（' + extraParts.join(' · ') + '）' : '');
+          ctx.fillText(desc.slice(0, 42), pad + dateW + 16, y + 24);
+          const amtText = formatMoney(r.amount, r.currency || 'TWD');
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '600 12px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(amtText, pad + dateW + sumW + amtW / 2, y + 24);
+          ctx.textAlign = 'left';
+          y += rowH;
+        });
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 13px "JetBrains Mono", monospace';
+        const sumText = '代墊總計 ' + formatMoney(totalAdvance, 'TWD') + '（共 ' + rows.length + ' 筆）';
+        ctx.fillText(sumText, w - pad - ctx.measureText(sumText).width, y + 32);
+
+        canvas.toBlob(blob => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = '公司代墊明細_' + getToday() + '.png';
+          a.click();
+          URL.revokeObjectURL(url);
+        }, 'image/png');
+      });
+
+      printPdfBtn.addEventListener('click', function () {
+        window.print();
+      });
+
+      exportCsvBtn.addEventListener('click', function () {
+        const rowsData = getFiltered().filter(e => (e.entryType || 'advance') === 'advance');
+        if (rowsData.length === 0) {
+          showToast('目前沒有公司代墊紀錄可匯出');
+          return;
+        }
+        const header = ['日期', '類型', '請款對象', '已給發票', '摘要', '付款方式', '幣別', '金額', '已收回金額', '結算狀態', '結算日期'];
+        const rows = rowsData.map(e => {
+          const statusLabel = e.settled ? '已收回' : '待請款';
+          return [
+            '"' + e.date + '"',
+            '"公司代墊"',
+            '"' + (e.counterparty || '').replace(/"/g, '""') + '"',
+            '"' + (e.hasInvoice ? '已給發票' : '未給發票') + '"',
+            '"' + (e.summary || '').replace(/"/g, '""') + '"',
+            '"' + (e.paymentMethod || '') + '"',
+            '"' + (e.currency || 'TWD') + '"',
+            e.amount,
+            e.receivedAmount || 0,
+            '"' + statusLabel + '"',
+            '"' + (e.settledAt || '') + '"'
+          ];
+        });
+        const csv = '\uFEFF' + [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = '公司代墊明細_' + getToday() + '.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
